@@ -39,9 +39,31 @@ async function runTests() {
       }
     }
 
+    // Examples in "examples/invalid" must fail validation
+    const invalidDir = join(examplesDir, "invalid");
+    const invalidFiles = (await readdir(invalidDir)).filter((file) => extname(file) === ".json");
+    for (const file of invalidFiles) {
+      process.stdout.write(`Testing invalid/${file}... `);
+      try {
+        execSync(`node validate.js ${schemaFile} ${join(invalidDir, file)}`, { stdio: "pipe", encoding: "utf8" });
+        console.log("❌ FAILED (validated but should not)");
+        failed++;
+      } catch (error) {
+        // Only validation errors count, not a failure to run the validator
+        if (error.stdout && error.stdout.includes('"message"')) {
+          console.log("✅ PASSED (rejected)");
+          passed++;
+        } else {
+          console.log("❌ FAILED (not validated)");
+          console.log(error.stderr || error.message);
+          failed++;
+        }
+      }
+    }
+
     console.log("\n" + "=".repeat(50));
     console.log(
-      `Total: ${jsonFiles.length} | Passed: ${passed} | Failed: ${failed}`,
+      `Total: ${jsonFiles.length + invalidFiles.length} | Passed: ${passed} | Failed: ${failed}`,
     );
     console.log("=".repeat(50));
 

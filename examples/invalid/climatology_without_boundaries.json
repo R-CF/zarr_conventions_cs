@@ -1,0 +1,106 @@
+{
+  "zarr_format": 3,
+  "node_type": "array",
+  "shape": [
+    12,
+    180,
+    288
+  ],
+  "dimension_names": [
+    "time",
+    "lat",
+    "lon"
+  ],
+  "attributes": {
+    "zarr_conventions": [
+      {
+        "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_conventions_cs/refs/heads/main/schema.json",
+        "name": "cs"
+      },
+      {
+        "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_ref/refs/tags/v2.0.0/schema.json",
+        "name": "ref"
+      }
+    ],
+    "cs": {
+      "crs": [
+        {
+          "type": "planar",
+          "description": "WGS84",
+          "axes": {
+            "lon": {
+              "abbreviation": "X",
+              "coordinates": [
+                {
+                  "direction": "east",
+                  "unit": "degree",
+                  "values": {
+                    "regular": [
+                      0.625,
+                      1.25
+                    ]
+                  },
+                  "boundaries": {
+                    "regular": [
+                      -0.625,
+                      0.625
+                    ]
+                  }
+                }
+              ]
+            },
+            "lat": {
+              "abbreviation": "Y",
+              "coordinates": [
+                {
+                  "direction": "north",
+                  "unit": "degree",
+                  "values": {
+                    "regular": [
+                      -89.5,
+                      1
+                    ]
+                  },
+                  "boundaries": {
+                    "regular": [
+                      -0.5,
+                      0.5
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "temporal",
+          "description": "Monthly climatology 1991-2020 on the 'noleap' model calendar.",
+          "axes": {
+            "time": {
+              "abbreviation": "T",
+              "coordinates": [
+                {
+                  "direction": "future",
+                  "time": {
+                    "unit": "day",
+                    "epoch": "1850-01-01",
+                    "calendar": "noleap",
+                    "climatology": true
+                  },
+                  "values": {
+                    "external": {
+                      "ref": {
+                        "node": "../time"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "cell_methods": "time: mean within years time: mean over years"
+  }
+}

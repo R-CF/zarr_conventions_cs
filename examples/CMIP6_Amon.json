@@ -25,7 +25,7 @@
               "coordinates": [
                 {
                   "direction": "east",
-                  "unit": "degrees",
+                  "unit": "degree",
                   "values": {
                     "regular": [0.625, 1.25]
                   },
@@ -40,7 +40,7 @@
               "coordinates": [
                 {
                   "direction": "north",
-                  "unit": "degrees",
+                  "unit": "degree",
                   "values": {
                     "regular": [-89.5, 1]
                   },

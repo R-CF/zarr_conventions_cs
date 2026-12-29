@@ -2,8 +2,8 @@
 
 - **UUID**: e4dbf0b7-7a00-4ce6-b23e-484292014ab4
 - **Name**: "cs"
-- **Schema URL**: "https://raw.githubusercontent.com/R-CF/zarr_convention_cs/refs/heads/main/schema.json"
-- **Spec URL**: "https://raw.githubusercontent.com/R-CF/zarr_convention_cs/refs/heads/main/README.md"
+- **Schema URL**: "https://raw.githubusercontent.com/R-CF/zarr_conventions_cs/refs/heads/main/schema.json"
+- **Spec URL**: "https://raw.githubusercontent.com/R-CF/zarr_conventions_cs/refs/heads/main/README.md"
 - **Scope**: Array, Group
 - **Extension Maturity Classification**: Pilot
 - **Owner**: @pvanlaake
@@ -12,7 +12,7 @@
 
 Zarr arrays have a mandatory `shape` attribute with an element for each array dimension and the element value giving the length of the dimension. This establishes an indexing space with which elements in the array can be addressed. Zarr is agnostic with regards to the semantics of dimensions and shape elements. This convention presents a schema to attach coordinate values to the dimensions of the array shape and its elements. In common language this is usually referred to as a coordinate system.
 
-This convention implements the relevant parts of the OGC standard [Referencing by Coordinates](http://www.opengis.net/doc/AS/topic-2/5.0.1), but applied to the Zarr specification and extended to dimensions beyond the spatio-temporal domain. The central concept is the **coordinate reference system** (CRS), which links a **coordinate system** to a **reference frame** (formerly named a "datum", which registers the coordinate system to some location on Earth). The **coordinate system** has axes and properties such as units-of-measure and direction. These concepts are all still "abstract": they define a model to describe the locations of points on Earth, but the coordinates of the points themselves are not there. A **coordinate set** is a materialization of a CRS for some **domain**: where the CRS is a conceptual model, the **coordinate set** is the _specific_ set of axes and their coordinate values that apply to a _specific_ Zarr array. More formally (section 7.1 of the OGC standard):
+This convention implements the relevant parts of the OGC standard [Referencing by Coordinates](https://www.opengis.net/doc/AS/topic-2/5.0.1), but applied to the Zarr specification and extended to dimensions beyond the spatio-temporal domain. The central concept is the **coordinate reference system** (CRS), which links a **coordinate system** to a **reference frame** (formerly named a "datum", which registers the coordinate system to some location on Earth). The **coordinate system** has axes and properties such as unit-of-measure and direction. These concepts are all still "abstract": they define a model to describe the locations of points on Earth, but the coordinates of the points themselves are not there. A **coordinate set** is a materialization of a CRS for some **domain**: where the CRS is a conceptual model, the **coordinate set** is the _specific_ set of axes and their coordinate values that apply to a _specific_ Zarr array. More formally (section 7.1 of the OGC standard):
 
 > A _coordinate_ is one of _n_ scalar values that define the position of a single point.
 
@@ -54,6 +54,7 @@ The objects that make up this convention are in part implemented using the [CF M
 - [Coordinate types](https://cfconventions.org/cf-conventions/cf-conventions.html#coordinate-types) are supported, with minor differences. Latitude and longitude coordinates use other units (`"degrees_north"` and `"degrees_east"` are not true units and they are not used in this convention) and are identified by axis abbreviation and direction. Parametric vertical coordinates are fully supported but use different attributes. Time coordinates are supported for all calendars except explicitly defined calendars, using different attributes. A discrete axis is an ordinal axis in this convention.
 - [Scalar coordinate variables](https://cfconventions.org/cf-conventions/cf-conventions.html#scalar-coordinate-variables) are represented as regular axes of length 1 and may be of any supported type. These do not necessarily have to be present in the `shape` and `dimension_names` metadata of the Zarr array.
 - [Bounds for one-dimensional coordinate variables](https://cfconventions.org/cf-conventions/cf-conventions.html#bounds-one-d) are an attribute of the coordinates of each axis.
+- [Climatological statistics](https://cfconventions.org/cf-conventions/cf-conventions.html#climatological-statistics) are indicated by a flag in the time definition of the temporal coordinates, with the climatology bounds as the boundary values of those coordinates.
 - [String-valued auxiliary coordinate variables](https://cfconventions.org/cf-conventions/cf-conventions.html#labels) are included in the definition of an axis, which may have multiple sets of coordinates. This is particularly useful for ordinal axes but it may be applied to any type of axis.
 - [Two-dimensional coordinate variables](https://cfconventions.org/cf-conventions/cf-conventions.html#_two_dimensional_latitude_longitude_coordinate_variables) are represented using the `geolocation` convention.
 
@@ -88,11 +89,11 @@ The convention must be registered in the `zarr_conventions` attribute of the gro
 {
   "zarr_conventions": [
     {
-      "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_cs/refs/heads/main/schema.json",
-      "spec_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_cs/refs/heads/main/README.md",
+      "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_conventions_cs/refs/heads/main/schema.json",
+      "spec_url": "https://raw.githubusercontent.com/R-CF/zarr_conventions_cs/refs/heads/main/README.md",
       "uuid": "e4dbf0b7-7a00-4ce6-b23e-484292014ab4",
       "name": "cs",
-      "description": "Coordinate set for n-dimensional arrays"
+      "description": "Coordinate set convention for Zarr arrays"
     }
   ]
 }
@@ -148,7 +149,7 @@ The `crs` object defines the coordinate system of a single CRS. A Zarr array may
 | type        | string               | Type of the CRS             | Yes      |
 | description | string               | Description of the nature of the CRS | No |
 | axes        | object               | Keyed list of [Axis object](#axis-object)s | Yes |
-| id          | `proj` object        | Unique identifier of the CS | No       |
+| id          | `proj` object        | Unique identifier of the CRS | No       |
 | geolocation | `geolocation` object | Geolocation arrays          | No       |
 
 #### type
@@ -178,7 +179,7 @@ The axis object defines all the properties of an individual axis.
 The abbreviation of the axis. It MUST be provided for axes that are in the spatio-temporal domain, using one of the values `"X"`, `"Y"`, `"Z"` or `"T"`, as appropriate. There may be only one occurrence of any of the abbreviations in the CRS, including across composited CRSs. It MUST be omitted otherwise.
 
 #### coordinates
-An array of `coordinates` objects.
+An array of `coordinates` objects. The array MUST be provided if the axis has one or more sets of coordinates, it MUST be omitted if the axis only has ordinal indices.
 
 #### attributes
 Any additional attributes of the axis. This convention does not require or place restrictions on any of these attributes. The interpretation of the attributes is left to the application.
@@ -203,7 +204,7 @@ If this field is omitted, the axis is of ordinal type, i.e. a sequence `0..n-1` 
 A short name that describes this set of coordinates. The name MAY NOT be used by any other set of coordinates for this axis.
 
 #### direction
-The direction of increasing coordinate values. The direction MUST be given for numeric coordinate values; it MAY be given for a string-valued or ordinal values if the associated axis has a natural direction, it SHOULD be omitted otherwise. The value of the `"direction"` field MUST be taken from [Table 48](https://docs.ogc.org/as/18-005r5/18-005r5.html#table_48) of the OGC Standard "Referencing by Coordinates".
+The direction of increasing coordinate values. The direction MUST be given for continuous coordinate values; it MAY be given for a string-valued or ordinal values if the associated axis has a natural direction, it SHOULD be omitted otherwise. The value of the `"direction"` field MUST be taken from [Table 48](https://docs.ogc.org/as/18-005r5/18-005r5.html#table_48) of the OGC Standard "Referencing by Coordinates".
 
 For interoperability and ease of interpretation, the following arrangement, as appropriate, is strongly recommended:
 
@@ -223,7 +224,7 @@ In image data with a typical coordinate system made up of the (X, Y) coordinate 
 The values of the coordinates are specified using a `values` object. The values must form a 1-dimensional array.
 
 ### Unit object
-The unit-of-measure of coordinate values can be expressed as a simple string or using the [`uom` convention](https://github.com/clbarnes/zarr-convention-uom). It MUST be specified for numeric coordinate values, it MAY NOT be specified for temporal or string-valued coordinates or ordinal axes.
+The unit-of-measure of coordinate values can be expressed as a simple string or using the [`uom` convention](https://github.com/clbarnes/zarr-convention-uom). It MUST be specified for numeric coordinate values, it MAY NOT be specified for temporal or string-valued coordinates or ordinal axes. The unit should be specified as a singular, not as a plural (e.g. `degree`, not `degrees`).
 
 When the unit is conventional and commonly understood a simple string value suffices, such as `"m"` or `"kg m-2 s-1"`. If the unit is uncommon or more complex, use of the `uom` convention is recommended.
 
@@ -235,6 +236,7 @@ Temporal coordinates are specified using a time unit, an epoch and a calendar. I
 | unit       | string | Time unit                           | Yes      |
 | epoch      | string | The epoch for the time calculations | Yes      |
 | calendar   | string | Name of a calendar                  | No       |
+| climatology | boolean | Flag for climatological time      | No       |
 
 #### unit
 The time unit: "second", "minute", "hour", "day", or "year", or a one-letter abbreviation thereof. The "second" unit may use a sub-multiple prefix, such as "ns" for nano-second. Following the CF Metadata Conventions, it is recommended not to use the unit "month", although it is allowed. The unit "year", possibly with a multiple prefix such as "ky" for "kilo-year", should only be used for coordinates that span very long time scales, such as over paleological periods.
@@ -245,27 +247,30 @@ An instant in time against which time coordinates are calculated. This should be
 #### calendar
 A calendar to use for the calculations. This can be a common calendar or a model calendar as used in climate projection data sets. This field is recommended but it may be omitted, in which case the calendar will be application-defined, typically `"standard"` or `"proleptic_gregorian"`.
 
-### Values object
-The values the coordinates can be represented in different ways. One, and only one, of the below fields MUST be specified.
+#### climatology
+A flag to indicate that the coordinates are [climatological times](https://cfconventions.org/cf-conventions/cf-conventions.html#climatological-statistics). When `true`, each coordinate value represents a time within a climatological period, such as the middle of January for a January climatology over 30 years, and the boundary values give the start of the first and the end of the last sub-interval of the period, such as the start of January in the first year and the end of January in the last year. The boundary values thus do not necessarily delimit a contiguous extent of time. The `boundaries` field of the coordinates MUST be given when this field is `true`. The Zarr array SHOULD have a `cell_methods` attribute, with the `within` and `over` qualifiers of the CF Metadata Conventions, to describe how the climatological statistics are computed. If this field is omitted, its value is `false`.
 
-| Field Name | Type     | Description                                           | Required    |
-| ---------- | ---------| ----------------------------------------------------- | ----------- |
-| regular    | [number] | Initial coordinate value and increment                | Conditional |
-| external   | `ref` object | Reference to an external array with coordinate values | Conditional |
-| explicit   | []       | JSON array of coordinate values                       | Conditional |
+### Values object
+The values of an object can be represented in different ways. One, and only one, of the below fields MUST be specified.
+
+| Field Name | Type     | Description                                    | Required    |
+| ---------- | ---------| ---------------------------------------------- | ----------- |
+| regular    | array    | Initial value and increment                    | Conditional |
+| external   | `ref` object | Reference to an external array with values | Conditional |
+| explicit   | array    | JSON array of values                           | Conditional |
 
 #### regular
-This method is preferred when the numeric coordinate values are equally spaced and thus monotonically increasing or decreasing. The JSON array consists of the coordinate of the first element along the dimension (at shape index `0`) of the axis, followed by the increment to make subsequent coordinate values, possibly negative. The increment may not be 0.
+This method is preferred when the 1-dimnesional numeric values are equally spaced and thus monotonically increasing or decreasing. The JSON array consists of the value of the first element along the dimension (at shape index `0`) of the axis, followed by the increment to make subsequent values, possibly negative. The increment may not be 0. This method may not be used for multi-dimensional values.
 
 #### external
-When coordinate values are irregular or for long string-valued axes, the coordinate values should be supplied in a 1-dimensional array elsewhere in the Zarr store. This parameter gives the reference to the array with the coordinate values. That array MUST have one dimension in its `shape`, whose value is identical to the dimension in the `shape` of this array that the axis refers to.
+When values are multi-dimensional, irregular or for long string values, the values should be supplied in a 1-dimensional array elsewhere in the Zarr store. This parameter gives the reference to the array with the values. The dimensionality of the external array is determined by the object defining this field.
 
 #### explicit
-For short axes and single-valued axes this parameter supplies the coordinate values. For axes having a greater length use of the `"external"` object is recommended.
+For short 1-dimensional sequences of values this parameter supplies the values. For sequences having a greater length use of the `"external"` object is recommended.
 
 ### Boundaries object
 
-By default, numeric coordinate values represent a point in the coordinate space. If the coordinate is representative for a finite extent in the coordinate space of the axis, the boundary values of the coordinates specify the extent. The boundary values can be represented in different ways. One, and only one, of the below fields MUST be specified if the coordinate values represent a finite extent; this clause MUST be omitted if the coordinates represent a point.
+By default, numeric coordinate values represent a point in the coordinate space. If the coordinate is representative for a finite extent in the coordinate space of the axis, the boundary values of the coordinates specify the extent. The boundary values can be represented in different ways. One, and only one, of the below fields `regular` and `external` MUST be specified if the coordinate values represent a finite extent. If the coordinates represent a point, the boundary values for each coordinate MUST be identical, or this clause MUST be omitted.
 
 Boundary values are only applicable to coordinates expressed in numeric values. They SHOULD NOT be specified for string-type or ordinal axes.
 
@@ -276,7 +281,7 @@ Boundary values are only applicable to coordinates expressed in numeric values. 
 | attributes | object   | Any other attributes of the boundaries object                   | No          |
 
 #### regular
-When the extent around coordinate values is constant over the coordinate space of the axis, for lower and higher values separately, the boundary values are regular and expressed as a JSON array with the lower and higher extent, respectively, in units of the coordinate values.
+When the extent around coordinate values is constant over the coordinate space of the axis, for lower and higher values separately, the boundary values are regular and expressed as a JSON array with the lower and higher offset from the coordinate value, respectively, in units of the coordinate values.
 
 #### external
 When the extent around coordinate values is irregular, the boundary values should be given in a Zarr array external to this array or group. This field contains a reference with the path to a 2-dimensional array with boundary values, with the first dimension having a length of 2 for the lower and upper boundary values, respectively, and the second dimension having a length equal to the dimension of the shape that the axis refers to.
@@ -285,7 +290,7 @@ When the extent around coordinate values is irregular, the boundary values shoul
 
 Coordinates belonging to an axis may be defined in parametric terms. This usually applies to a vertically-oriented axis. Typical applications of vertical parametric coordinates are in coastal waters with a time-dependent tidal effect, and near-surface atmospheric dynamics in the presence of pronounced topography. The parametric coordinates are typically 4-dimensional (latitude-longitude-height-time) and thus very voluminous; the terms used in the derivation of the parametric coordinates are of lower rank and thus much more economical in storage and transmittal.
 
-For the two application areas of oceanograhpy and atmospheric dynamics, several standard formulas have been defined; an overview of the structure is given in the CF Metadata Conventions sections on [parametric vertical coordinates](https://cfconventions.org/cf-conventions/cf-conventions.html#parametric-vertical-coordinate), with details on the formulas and their _terms_ provided in [Appendix D](https://cfconventions.org/cf-conventions/cf-conventions.html#parametric-v-coord). This convention does not follow the attribute arrangement of the CF Metadata Conventions for parametric vertical coordinates.
+For the two application areas of oceanography and atmospheric dynamics, several standard formulas have been defined; an overview of the structure is given in the CF Metadata Conventions sections on [parametric vertical coordinates](https://cfconventions.org/cf-conventions/cf-conventions.html#parametric-vertical-coordinate), with details on the formulas and their _terms_ provided in [Appendix D](https://cfconventions.org/cf-conventions/cf-conventions.html#parametric-v-coord). This convention does not follow the attribute arrangement of the CF Metadata Conventions for parametric vertical coordinates.
 
 In this convention, the _parametric term_ is the principal object whose coordinates are given in the `"values"` field (similar to the CF arrangement). The formula _terms_ are given in this object.
 
@@ -294,7 +299,8 @@ The calculation of the parametric coordinate values is done at the application l
 | Field Name | Type   | Description                           | Required |
 | ---------- | ------ | ------------------------------------- | -------- |
 | formula    | string | The name of the formulation, the `"standard_name"` used in CF | Yes |
-| terms      | object | Keyed [Values object](#values-object) | Yes      |
+| terms      | object | Keyed [Values object](#values-object) | Yes |
+| boundaries | object | Keyed [Values object](#values-object) for parametric boundaries | No |
 
 #### formula
 The `formula` field records the name of the formula. It SHOULD be identical to one of the "standard_names" defined in the CF Metadata Conventions for vertical parametric coordinates; otherwise it MUST be a URI to a human-readable description of the formulation.
@@ -303,6 +309,9 @@ The `formula` field records the name of the formula. It SHOULD be identical to o
 The `terms` field is a keyed JSON object, where the key corresponds to one of the formula _terms_ as defined in the CF Metadata Conventions (the key-value association is equivalent in information content to the CF "formula_terms" attribute), and the value is a `values` object.
 
 This field MUST have as many `values` objects as the `formula` field implies.
+
+#### boundaries
+Structured similarly to the `terms` field, this field identifies the formula _terms_ applicable to boundary values which MUST be specified on the parent `coordinates` clause. Given that the boundaries have two dimensions, in the `values` sub-clause the `external` mode MUST be used.
 
 ## Examples
 The below examples focus on the specification of the `cs` attribute for various types of files - other parts of the Zarr array specification, including general attributes, are omitted for brevity. More examples can be found in the "examples" directory.
@@ -323,76 +332,95 @@ A typical CMIP6 data set contains a single data variable. The coordinate set can
       {
         "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_conventions_cs/refs/heads/main/schema.json",
         "name": "cs"
+      },
+      {
+        "schema_url": "https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v0.1/schema.json",
+        "name": "proj"
       }
     ],
     "cs": {
       "crs": [
         {
-          "name": "WGS84",
-          "axes": [
-            {
-              "name": "lon",
+          "type": "planar",
+          "description": "WGS84",
+          "axes": {
+            "lon": {
               "abbreviation": "X",
-              "direction": "east",
               "coordinates": [
                 {
-                  "unit": "degrees",
-                  "values": { "regular": [0.625, 1.25] },
-                  "boundaries": { "regular": [-0.625, 0.625] }
+                  "direction": "east",
+                  "unit": "degree",
+                  "values": {
+                    "regular": [0.625, 1.25]
+                  },
+                  "boundaries": {
+                    "regular": [-0.625, 0.625]
+                  }
                 }
               ]
             },
-            {
-              "name": "lat",
+            "lat": {
               "abbreviation": "Y",
-              "direction": "north",
               "coordinates": [
                 {
-                  "unit": "degrees",
-                  "values": { "regular": [-89.5, 1] },
-                  "boundaries": { "regular": [-0.5, 0.5] }
+                  "direction": "north",
+                  "unit": "degree",
+                  "values": {
+                    "regular": [-89.5, 1]
+                  },
+                  "boundaries": {
+                    "regular": [-0.5, 0.5]
+                  }
                 }
               ]
             }
-          ],
-          "id": { "proj:code": "EPSG:4326" }
+          },
+          "id": {
+            "proj:code": "EPSG:4326"
+          }
         },
         {
-          "name": "Temporal scale based on the 'noleap' model calendar.",
-          "axes": [
-            {
-              "name": "time",
+          "type": "temporal",
+          "description": "Time based on the 'noleap' calendar with 1850-01-01 epoch",
+          "axes": {
+            "time": {
               "abbreviation": "T",
-              "direction": "future",
               "coordinates": [
                 {
+                  "direction": "future",
                   "time": {
-                    "unit": "days",
+                    "unit": "day",
                     "epoch": "1850-01-01",
                     "calendar": "noleap"
                   },
-                  "values": { "regular": [27895.5, 1] },
-                  "boundaries": { "regular": [-0.5, 0.5] }
+                  "values": {
+                    "regular": [27895.5, 1]
+                  },
+                  "boundaries": {
+                    "regular": [-0.5, 0.5]
+                  }
                 }
               ]
             }
-          ]
+          }
         },
         {
-          "name": "Height above surface for standard meteorological measurements.",
-          "axes": [
-            {
-              "name": "height",
+          "type": "vertical",
+          "description": "Height above surface for standard meteorological measurements",
+          "axes": {
+            "height": {
               "abbreviation": "Z",
-              "direction": "up",
               "coordinates": [
                 {
+                  "direction": "up",
                   "unit": "meter",
-                  "values": { "explicit": [2] }
+                  "values": {
+                    "explicit": [2]
+                  }
                 }
               ]
             }
-          ]
+          }
         }
       ]
     }
@@ -425,62 +453,73 @@ As the previous example, less the single-valued axis, but now the temporal dimen
     "cs": {
       "crs": [
         {
-          "name": "WGS84",
-          "axes": [
-            {
-              "name": "lon",
+          "type": "planar",
+          "description": "WGS84",
+          "axes": {
+            "lon": {
               "abbreviation": "X",
-              "direction": "east",
               "coordinates": [
                 {
-                  "unit": "degrees",
-                  "values": { "regular": [0.625, 1.25] },
-                  "boundaries": { "regular": [-0.625, 0.625] }
+                  "direction": "east",
+                  "unit": "degree",
+                  "values": {
+                    "regular": [0.625, 1.25]
+                  },
+                  "boundaries": {
+                    "regular": [-0.625, 0.625]
+                  }
                 }
               ]
             },
-            {
-              "name": "lat",
+            "lat": {
               "abbreviation": "Y",
-              "direction": "north",
               "coordinates": [
                 {
-                  "unit": "degrees",
-                  "values": { "regular": [-89.5, 1] },
-                  "boundaries": { "regular": [-0.5, 0.5] }
+                  "direction": "north",
+                  "unit": "degree",
+                  "values": {
+                    "regular": [-89.5, 1]
+                  },
+                  "boundaries": {
+                    "regular": [-0.5, 0.5]
+                  }
                 }
               ]
             }
-          ]
+          }
         },
         {
-          "name": "Temporal scale based on the 'noleap' model calendar.",
-          "axes": [
-            {
-              "name": "time",
+          "type": "temporal",
+          "description": "Temporal scale based on the 'noleap' model calendar.",
+          "axes": {
+            "time": {
               "abbreviation": "T",
-              "direction": "future",
               "coordinates": [
                 {
+                  "direction": "future",
                   "time": {
-                    "unit": "days",
+                    "unit": "day",
                     "epoch": "1850-01-01",
                     "calendar": "noleap"
                   },
                   "values": {
                     "external": {
-                      "ref": { "node": "../time" }
+                      "ref": {
+                        "node": "../time"
+                      }
                     }
                   },
                   "boundaries": {
                     "external": {
-                      "ref": { "node": "../time_bnds" }
+                      "ref": {
+                        "node": "../time_bnds"
+                      }
                     }
                   }
                 }
               ]
             }
-          ]
+          }
         }
       ]
     }
@@ -509,58 +548,69 @@ The axes for the coordinate set are described in this group. The "standard_calen
       {
         "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_ref/refs/tags/v2.0.0/schema.json",
         "name": "ref"
+      },
+      {
+        "schema_url": "https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v0.1/schema.json",
+        "name": "proj"
       }
     ],
     "crs": {
       "WGS84": {
-        "axes": [
-          {
-            "name": "lon",
+        "type": "planar",
+        "axes": {
+          "lon": {
             "abbreviation": "X",
-            "direction": "east",
             "coordinates": [
               {
-                "unit": "degrees",
-                "values": { "regular": [-179.75, 0.5] }
+                "direction": "east",
+                "unit": "degree",
+                "values": {
+                  "regular": [-179.75, 0.5]
+                }
               }
             ]
           },
-          {
-            "name": "lat",
+          "lat": {
             "abbreviation": "Y",
-            "direction": "north",
             "coordinates": [
               {
-                "unit": "degrees",
-                "values": { "regular": [-89.75, 0.5] }
+                "direction": "north",
+                "unit": "degree",
+                "values": {
+                  "regular": [-89.75, 0.5]
+                }
               }
             ]
           }
-        ],
-        "id": { "proj:code": "EPSG:4326" }
+        },
+        "id": {
+          "proj:code": "EPSG:4326"
+        }
       },
       "standard_calendar": {
-        "axes": [
-          {
-            "name": "time",
+        "type": "temporal",
+        "axes": {
+          "time": {
             "abbreviation": "T",
-            "direction": "future",
             "coordinates": [
               {
+                "direction": "future",
                 "time": {
-                  "unit": "days",
+                  "unit": "day",
                   "epoch": "1900-01-01",
                   "calendar": "standard"
                 },
                 "values": {
                   "external": {
-                    "ref": { "node": "time" }
+                    "ref": {
+                      "node": "time"
+                    }
                   }
                 }
               }
             ]
           }
-        ]
+        }
       }
     }
   }
@@ -625,7 +675,11 @@ CORDEX regionally downscaled climate projection data typically uses a so-called 
         "name": "cs"
       },
       {
-        "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_geolocation/refs/tags/v1.1.0/schema.json",
+        "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_ref/refs/tags/v2.0.0/schema.json",
+        "name": "ref"
+      },
+      {
+        "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_geolocation/refs/tags/v2.0.0/schema.json",
         "name": "geolocation"
       },
       {
@@ -636,45 +690,48 @@ CORDEX regionally downscaled climate projection data typically uses a so-called 
     "cs": {
       "crs": [
         {
-          "name": "rotated pole grid for the CORDEX EUR-11 domain",
-          "axes": [
-            {
-              "name": "rlon",
+          "type": "planar",
+          "description": "Rotated pole grid for CORDEX EUR-11 domain",
+          "axes": {
+            "rlon": {
               "abbreviation": "X",
-              "direction": "east",
               "coordinates": [
                 {
-                  "unit": "degrees",
+                  "direction": "east",
+                  "unit": "degree",
                   "values": {
                     "regular": [-28.375, 0.11]
                   }
                 }
               ]
             },
-            {
-              "name": "rlat",
+            "rlat": {
               "abbreviation": "Y",
-              "direction": "north",
               "coordinates": [
                 {
-                  "unit": "degrees",
+                  "direction": "north",
+                  "unit": "degree",
                   "values": {
                     "regular": [-23.375, 0.11]
                   }
                 }
               ]
             }
-          ],
+          },
           "geolocation": {
             "geodetic": {
               "x": {
-                "ref": {
-                  "node": "../lon"
+                "values": {
+                  "ref": {
+                    "node": "../lon"
+                  }
                 }
               },
               "y": {
-                "ref": {
-                  "node": "../lat"
+                "values": {
+                  "ref": {
+                    "node": "../lat"
+                  }
                 }
               },
               "id": {
@@ -684,16 +741,16 @@ CORDEX regionally downscaled climate projection data typically uses a so-called 
           }
         },
         {
-          "name": "Temporal scale based on the '360_day' model calendar.",
-          "axes": [
-            {
-              "name": "time",
+          "type": "temporal",
+          "description": "Temporal scale based on the '360_day' model calendar.",
+          "axes": {
+            "time": {
               "abbreviation": "T",
-              "direction": "future",
               "coordinates": [
                 {
+                  "direction": "future",
                   "time": {
-                    "unit": "days",
+                    "unit": "day",
                     "epoch": "1949-12-01",
                     "calendar": "360_day"
                   },
@@ -706,7 +763,7 @@ CORDEX regionally downscaled climate projection data typically uses a so-called 
                 }
               ]
             }
-          ]
+          }
         }
       ]
     }
