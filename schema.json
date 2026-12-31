@@ -245,6 +245,81 @@
         "required": ["time"]
       },
       "then": { "required": ["boundaries"] },
+      "allOf": [
+        {
+          "$comment": "Formulas whose parametric coordinate is dimensionless",
+          "if": {
+            "properties": {
+              "parametric": {
+                "properties": {
+                  "formula": {
+                    "enum": [
+                      "atmosphere_ln_pressure_coordinate",
+                      "atmosphere_sigma_coordinate",
+                      "atmosphere_hybrid_sigma_pressure_coordinate",
+                      "atmosphere_hybrid_sigma_ln_pressure_coordinate",
+                      "atmosphere_sleve_coordinate",
+                      "ocean_sigma_coordinate",
+                      "ocean_s_coordinate",
+                      "ocean_s_coordinate_g1",
+                      "ocean_s_coordinate_g2"
+                    ]
+                  }
+                },
+                "required": ["formula"]
+              }
+            },
+            "required": ["parametric"]
+          },
+          "then": { "properties": { "unit": { "const": "1" } } }
+        },
+        {
+          "$comment": "The coordinate values are not a term of this formula: fixed values",
+          "if": {
+            "properties": {
+              "parametric": {
+                "properties": { "formula": { "const": "atmosphere_hybrid_sigma_pressure_coordinate" } },
+                "required": ["formula"]
+              }
+            },
+            "required": ["parametric"]
+          },
+          "then": {
+            "properties": {
+              "values": { "properties": { "regular": { "const": [0, 1] } }, "required": ["regular"] },
+              "boundaries": { "properties": { "regular": { "const": [-0.5, 0.5] } }, "required": ["regular"] }
+            }
+          }
+        },
+        {
+          "$comment": "Formulas with terms on the parametric axis: these have boundaries if, and only if, the coordinates do",
+          "if": {
+            "properties": {
+              "parametric": {
+                "properties": {
+                  "formula": {
+                    "enum": [
+                      "atmosphere_hybrid_sigma_pressure_coordinate",
+                      "atmosphere_hybrid_sigma_ln_pressure_coordinate",
+                      "atmosphere_hybrid_height_coordinate",
+                      "atmosphere_sleve_coordinate",
+                      "ocean_s_coordinate_g1",
+                      "ocean_s_coordinate_g2"
+                    ]
+                  }
+                },
+                "required": ["formula"]
+              }
+            },
+            "required": ["parametric"]
+          },
+          "then": {
+            "if": { "required": ["boundaries"] },
+            "then": { "properties": { "parametric": { "required": ["boundaries"] } } },
+            "else": { "properties": { "parametric": { "properties": { "boundaries": false } } } }
+          }
+        }
+      ],
       "additionalProperties": true
     },
     "time": {
@@ -342,7 +417,36 @@
       "description": "Formula and terms for parametric coordinates",
       "properties": {
         "formula": {
-          "type": "string"
+          "description": "Name of a formula defined in this convention, or a URI to the description of another formula",
+          "anyOf": [
+            {
+              "enum": [
+                "atmosphere_ln_pressure_coordinate",
+                "atmosphere_sigma_coordinate",
+                "atmosphere_hybrid_sigma_pressure_coordinate",
+                "atmosphere_hybrid_sigma_ln_pressure_coordinate",
+                "atmosphere_hybrid_height_coordinate",
+                "atmosphere_sleve_coordinate",
+                "ocean_sigma_coordinate",
+                "ocean_s_coordinate",
+                "ocean_s_coordinate_g1",
+                "ocean_s_coordinate_g2",
+                "ocean_sigma_z_coordinate"
+              ]
+            },
+            { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:" }
+          ]
+        },
+        "unit": {
+          "description": "Unit of the computed coordinates and of all formula terms that are a pressure or a length",
+          "oneOf": [
+            { "type": "string" },
+            { "$ref": "https://raw.githubusercontent.com/clbarnes/zarr-convention-uom/refs/tags/v1/schema.json#/$defs/uom" }
+          ]
+        },
+        "id": {
+          "description": "Vertical CRS of the computed coordinates",
+          "$ref": "https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v0.1/schema.json#/$defs/projAttributes"
         },
         "terms": {
           "type": "object",
@@ -354,14 +458,152 @@
         },
         "boundaries": {
           "type": "object",
-          "description": "Keyed values objects, keyed by name of the formula term, for parametric boundaries",
+          "description": "Keyed values objects with an external array, keyed by name of the formula term, for parametric boundaries",
           "minProperties": 1,
           "additionalProperties": {
-            "$ref": "#/$defs/values"
+            "$ref": "#/$defs/values",
+            "required": ["external"]
           }
         }
       },
-      "required": ["formula", "terms"]
+      "required": ["formula", "unit", "terms"],
+      "allOf": [
+        {
+          "$comment": "Pressure has no vertical datum",
+          "if": {
+            "properties": {
+              "formula": {
+                "enum": [
+                  "atmosphere_ln_pressure_coordinate",
+                  "atmosphere_sigma_coordinate",
+                  "atmosphere_hybrid_sigma_pressure_coordinate",
+                  "atmosphere_hybrid_sigma_ln_pressure_coordinate"
+                ]
+              }
+            }
+          },
+          "then": { "properties": { "id": false } }
+        },
+        {
+          "$comment": "Heights are relative to a datum",
+          "if": {
+            "properties": {
+              "formula": {
+                "enum": [
+                  "atmosphere_hybrid_height_coordinate",
+                  "atmosphere_sleve_coordinate",
+                  "ocean_sigma_coordinate",
+                  "ocean_s_coordinate",
+                  "ocean_s_coordinate_g1",
+                  "ocean_s_coordinate_g2",
+                  "ocean_sigma_z_coordinate"
+                ]
+              }
+            }
+          },
+          "then": { "required": ["id"], "properties": { "id": { "required": ["proj:wkt2"] } } }
+        },
+        {
+          "if": { "properties": { "formula": { "const": "atmosphere_ln_pressure_coordinate" } } },
+          "then": {
+            "properties": {
+              "terms": { "required": ["p0"], "maxProperties": 1 },
+              "boundaries": false
+            }
+          }
+        },
+        {
+          "if": { "properties": { "formula": { "const": "atmosphere_sigma_coordinate" } } },
+          "then": {
+            "properties": {
+              "terms": { "required": ["ps", "ptop"], "maxProperties": 2 },
+              "boundaries": false
+            }
+          }
+        },
+        {
+          "if": { "properties": { "formula": { "const": "atmosphere_hybrid_sigma_pressure_coordinate" } } },
+          "then": {
+            "oneOf": [
+              {
+                "properties": {
+                  "terms": { "required": ["a", "b", "p0", "ps"], "maxProperties": 4 },
+                  "boundaries": { "required": ["a", "b"], "maxProperties": 2 }
+                }
+              },
+              {
+                "properties": {
+                  "terms": { "required": ["ap", "b", "ps"], "maxProperties": 3 },
+                  "boundaries": { "required": ["ap", "b"], "maxProperties": 2 }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": { "properties": { "formula": { "const": "atmosphere_hybrid_sigma_ln_pressure_coordinate" } } },
+          "then": {
+            "properties": {
+              "terms": { "required": ["b", "p0", "ps"], "maxProperties": 3 },
+              "boundaries": { "required": ["b"], "maxProperties": 1 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "formula": { "const": "atmosphere_hybrid_height_coordinate" } } },
+          "then": {
+            "properties": {
+              "terms": { "required": ["b", "orog"], "maxProperties": 2 },
+              "boundaries": { "required": ["b"], "maxProperties": 1 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "formula": { "const": "atmosphere_sleve_coordinate" } } },
+          "then": {
+            "properties": {
+              "terms": { "required": ["b1", "b2", "ztop", "zsurf1", "zsurf2"], "maxProperties": 5 },
+              "boundaries": { "required": ["b1", "b2"], "maxProperties": 2 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "formula": { "const": "ocean_sigma_coordinate" } } },
+          "then": {
+            "properties": {
+              "terms": { "required": ["eta", "depth"], "maxProperties": 2 },
+              "boundaries": false
+            }
+          }
+        },
+        {
+          "if": { "properties": { "formula": { "const": "ocean_s_coordinate" } } },
+          "then": {
+            "properties": {
+              "terms": { "required": ["eta", "depth", "depth_c", "a", "b"], "maxProperties": 5 },
+              "boundaries": false
+            }
+          }
+        },
+        {
+          "if": { "properties": { "formula": { "enum": ["ocean_s_coordinate_g1", "ocean_s_coordinate_g2"] } } },
+          "then": {
+            "properties": {
+              "terms": { "required": ["C", "eta", "depth", "depth_c"], "maxProperties": 4 },
+              "boundaries": { "required": ["C"], "maxProperties": 1 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "formula": { "const": "ocean_sigma_z_coordinate" } } },
+          "then": {
+            "properties": {
+              "terms": { "required": ["eta", "depth", "depth_c", "nsigma"], "maxProperties": 4 },
+              "boundaries": false
+            }
+          }
+        }
+      ]
     }
   }
 }

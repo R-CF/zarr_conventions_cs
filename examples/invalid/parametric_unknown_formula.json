@@ -1,0 +1,167 @@
+{
+  "zarr_format": 3,
+  "node_type": "array",
+  "shape": [
+    365,
+    7,
+    180,
+    288
+  ],
+  "dimension_names": [
+    "time",
+    "lev",
+    "lat",
+    "lon"
+  ],
+  "attributes": {
+    "zarr_conventions": [
+      {
+        "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_conventions_cs/refs/heads/main/schema.json",
+        "name": "cs"
+      },
+      {
+        "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_ref/refs/tags/v2.0.0/schema.json",
+        "name": "ref"
+      },
+      {
+        "schema_url": "https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v0.1/schema.json",
+        "name": "proj"
+      }
+    ],
+    "cs": {
+      "crs": [
+        {
+          "type": "planar",
+          "description": "WGS84",
+          "axes": {
+            "lon": {
+              "abbreviation": "X",
+              "coordinates": [
+                {
+                  "direction": "east",
+                  "unit": "degree",
+                  "values": {
+                    "regular": [
+                      0.625,
+                      1.25
+                    ]
+                  },
+                  "boundaries": {
+                    "regular": [
+                      -0.625,
+                      0.625
+                    ]
+                  }
+                }
+              ]
+            },
+            "lat": {
+              "abbreviation": "Y",
+              "coordinates": [
+                {
+                  "direction": "north",
+                  "unit": "degree",
+                  "values": {
+                    "regular": [
+                      -89.5,
+                      1
+                    ]
+                  },
+                  "boundaries": {
+                    "regular": [
+                      -0.5,
+                      0.5
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "vertical",
+          "description": "Ocean sigma over z levels",
+          "axes": {
+            "lev": {
+              "abbreviation": "Z",
+              "coordinates": [
+                {
+                  "direction": "up",
+                  "unit": "m",
+                  "values": {
+                    "explicit": [
+                      -12.5,
+                      -37.5,
+                      -62.5,
+                      -87.5,
+                      -125,
+                      -200,
+                      -350
+                    ]
+                  },
+                  "parametric": {
+                    "formula": "ocean_double_sigma_coordinate",
+                    "unit": "m",
+                    "id": {
+                      "proj:wkt2": "VERTCRS[\"Height above unspecified geoid\",VDATUM[\"Unspecified geoid\"],CS[vertical,1],AXIS[\"gravity-related height (H)\",up,LENGTHUNIT[\"metre\",1]]]"
+                    },
+                    "terms": {
+                      "eta": {
+                        "external": {
+                          "ref": {
+                            "node": "../eta"
+                          }
+                        }
+                      },
+                      "depth": {
+                        "external": {
+                          "ref": {
+                            "node": "../depth"
+                          }
+                        }
+                      },
+                      "depth_c": {
+                        "explicit": [
+                          100
+                        ]
+                      },
+                      "nsigma": {
+                        "explicit": [
+                          4
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "temporal",
+          "axes": {
+            "time": {
+              "abbreviation": "T",
+              "coordinates": [
+                {
+                  "direction": "future",
+                  "time": {
+                    "unit": "day",
+                    "epoch": "1850-01-01",
+                    "calendar": "noleap"
+                  },
+                  "values": {
+                    "regular": [
+                      0.5,
+                      1
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -51,7 +51,7 @@ Implementations should make an effort to distinguish between first-class arrays 
 
 The objects that make up this convention are in part implemented using the [CF Metadata Conventions](https://cfconventions.org/cf-conventions/cf-conventions.html) for coordinate types and their associated objects. In practice this means that many common data holdings that apply the CF Metadata Conventions may be stored in Zarr using this convention without loss of information. The following features of the CF Metadata Conventions are supported by this convention:
 
-- [Coordinate types](https://cfconventions.org/cf-conventions/cf-conventions.html#coordinate-types) are supported, with minor differences. Latitude and longitude coordinates use other units (`"degrees_north"` and `"degrees_east"` are not true units and they are not used in this convention) and are identified by axis abbreviation and direction. Parametric vertical coordinates are fully supported but use different attributes. Time coordinates are supported for all calendars except explicitly defined calendars, using different attributes. A discrete axis is an ordinal axis in this convention.
+- [Coordinate types](https://cfconventions.org/cf-conventions/cf-conventions.html#coordinate-types) are supported, with minor differences. Latitude and longitude coordinates use other units (`"degrees_north"` and `"degrees_east"` are not true units and they are not used in this convention) and are identified by axis abbreviation and direction. [Parametric vertical coordinates](#parametric-object) are supported using different attributes, with the exception of the "ocean double sigma" coordinate. Time coordinates are supported for all calendars except explicitly defined calendars, using different attributes. A discrete axis is an ordinal axis in this convention.
 - [Scalar coordinate variables](https://cfconventions.org/cf-conventions/cf-conventions.html#scalar-coordinate-variables) are represented as regular axes of length 1 and may be of any supported type. These do not necessarily have to be present in the `shape` and `dimension_names` metadata of the Zarr array.
 - [Bounds for one-dimensional coordinate variables](https://cfconventions.org/cf-conventions/cf-conventions.html#bounds-one-d) are an attribute of the coordinates of each axis.
 - [Climatological statistics](https://cfconventions.org/cf-conventions/cf-conventions.html#climatological-statistics) are indicated by a flag in the time definition of the temporal coordinates, with the climatology bounds as the boundary values of those coordinates.
@@ -160,6 +160,8 @@ A set of key-value pairs of `axis` objects. The key is the name of the axis and 
 
 #### id
 The unique identifier of the CRS, encoded using the `proj` convention. This field SHOULD be included if the `cs` object does not include an `id` field and the identifier for this CRS is known. If the `id` field of the `cs` object is included, this identifier SHOULD be omitted.
+
+If an axis of the CRS has parametric coordinates, this `id` MUST be omitted and the `id` of the `cs` object MUST NOT include a vertical component. The vertical CRS applies to the computed coordinates and is identified in the [Parametric object](#parametric-object).
 
 If the `geolocation` field is included, this `id` is typically not known and should thus be excluded. If the `id` is known and specified, it takes precedence over any `crs` field in the `geolocation` object.
 
@@ -288,30 +290,111 @@ When the extent around coordinate values is irregular, the boundary values shoul
 
 ### Parametric object
 
-Coordinates belonging to an axis may be defined in parametric terms. This usually applies to a vertically-oriented axis. Typical applications of vertical parametric coordinates are in coastal waters with a time-dependent tidal effect, and near-surface atmospheric dynamics in the presence of pronounced topography. The parametric coordinates are typically 4-dimensional (latitude-longitude-height-time) and thus very voluminous; the terms used in the derivation of the parametric coordinates are of lower rank and thus much more economical in storage and transmittal.
+Coordinates belonging to an axis may be defined in parametric terms. This usually applies to a vertically-oriented axis. Typical applications of vertical parametric coordinates are in coastal waters with a time-dependent tidal effect, and near-surface atmospheric dynamics in the presence of pronounced topography. The computed coordinates are typically 4-dimensional (latitude-longitude-height-time) and thus very voluminous; the terms used in their derivation are of lower rank and thus much more economical in storage and transmittal.
 
-For the two application areas of oceanography and atmospheric dynamics, several standard formulas have been defined; an overview of the structure is given in the CF Metadata Conventions sections on [parametric vertical coordinates](https://cfconventions.org/cf-conventions/cf-conventions.html#parametric-vertical-coordinate), with details on the formulas and their _terms_ provided in [Appendix D](https://cfconventions.org/cf-conventions/cf-conventions.html#parametric-v-coord). This convention does not follow the attribute arrangement of the CF Metadata Conventions for parametric vertical coordinates.
-
-In this convention, the _parametric term_ is the principal object whose coordinates are given in the `"values"` field (similar to the CF arrangement). The formula _terms_ are given in this object.
-
-The calculation of the parametric coordinate values is done at the application level, applying the formulas given in Appendix D of the CF Metadata Conventions.
+The formulas are those of the CF Metadata Conventions, [Appendix D](https://cfconventions.org/cf-conventions/cf-conventions.html#parametric-v-coord), and they are identified by the same names. The [formulas table](#formulas), below, is normative for this convention. The computed coordinates are calculated at the application level.
 
 | Field Name | Type   | Description                           | Required |
 | ---------- | ------ | ------------------------------------- | -------- |
-| formula    | string | The name of the formulation, the `"standard_name"` used in CF | Yes |
-| terms      | object | Keyed [Values object](#values-object) | Yes |
-| boundaries | object | Keyed [Values object](#values-object) for parametric boundaries | No |
+| formula    | string | The name of the formula               | Yes      |
+| unit       | [Unit object](#unit-object) | Unit-of-measure of the computed coordinates and of the dimensional terms | Yes |
+| id         | `proj` object | Vertical CRS of the computed coordinates | Conditional |
+| terms      | object | Keyed [Values object](#values-object) | Yes      |
+| boundaries | object | Keyed [Values object](#values-object) for parametric boundaries | Conditional |
 
 #### formula
-The `formula` field records the name of the formula. It SHOULD be identical to one of the "standard_names" defined in the CF Metadata Conventions for vertical parametric coordinates; otherwise it MUST be a URI to a human-readable description of the formulation.
+The `formula` field records the name of the formula. It MUST be one of the names in the [formulas table](#formulas) or otherwise a URI to a human-readable description of the formula. In the latter case the description determines which terms are required and what the coordinate values represent.
+
+#### unit
+All terms that are a pressure or a length MUST be expressed in this unit, and the computed coordinates have this same unit. The other terms are dimensionless.
+
+#### id
+The CRS of the computed coordinates, encoded using the `proj` convention. For formulas that compute a height this field MUST be provided and it MUST include the `proj:wkt2` field; `proj:code` MAY be added if the CRS has a well-known identifier. For formulas that compute a pressure this field MUST be omitted, as pressure has no vertical datum.
+
+The unit in the CRS MUST be the same as the `unit` field. The vertical datum in the WKT2 string depends on what the heights are relative to:
+
+| Heights relative to | Vertical datum | `proj:code` |
+| ------------------- | -------------- | ----------- |
+| Mean sea level | `Mean Sea Level` | `EPSG:5714` |
+| A named geoid | The name of the geoid, e.g. `EGM2008 geoid` | If available, e.g. `EPSG:3855` |
+| A geoid that is not identified | `Unspecified geoid` | Omit |
+| A named geopotential datum | The name of the datum | If available |
+| A geopotential datum that is not identified | `Unspecified geopotential datum` | Omit |
+| Not known | `Unspecified vertical datum` | Omit |
+| An ellipsoid | None. Use a 3-dimensional geographic CRS, the computed coordinates are its ellipsoidal height | If available, e.g. `EPSG:4979` |
+
+The three "Unspecified" names MUST be used literally. As an example, this is the WKT2 string for heights in meters above a geoid that is not identified:
+
+```
+VERTCRS["Height above unspecified geoid",VDATUM["Unspecified geoid"],CS[vertical,1],AXIS["gravity-related height (H)",up,LENGTHUNIT["metre",1]]]
+```
 
 #### terms
-The `terms` field is a keyed JSON object, where the key corresponds to one of the formula _terms_ as defined in the CF Metadata Conventions (the key-value association is equivalent in information content to the CF "formula_terms" attribute), and the value is a `values` object.
+The `terms` field is a keyed JSON object, where the key is the name of a formula term and the value is a `values` object. All terms listed for the formula in the [formulas table](#formulas) MUST be included, and no others. A term that does not apply to the data set MUST be given with a value of 0.
 
-This field MUST have as many `values` objects as the `formula` field implies.
+A term that is constant is given as an `explicit` array with a single value. Any other `explicit` array, and a `regular` array, applies to the axis with the parametric coordinates. An `external` array may have any number of dimensions. It MUST have its `dimension_names` metadata set and the dimensions are matched by name to the dimensions of the array that uses the CRS.
 
 #### boundaries
-Structured similarly to the `terms` field, this field identifies the formula _terms_ applicable to boundary values which MUST be specified on the parent `coordinates` clause. Given that the boundaries have two dimensions, in the `values` sub-clause the `external` mode MUST be used.
+The boundary values for those formula terms that vary along the axis with the parametric coordinates, marked with an asterisk (*) in the [formulas table](#formulas). This field MUST be provided, with all marked terms, if the parent `coordinates` clause has `boundaries` and the formula has marked terms; it MUST be omitted otherwise. Given that the boundaries have two dimensions, in the `values` sub-clause the `external` mode MUST be used.
+
+To compute the boundary values of the computed coordinates, use the `boundaries` of the parent `coordinates` clause for the coordinate values, the boundary values in this field for the marked terms, and all other terms unchanged.
+
+#### Formulas
+The "Coordinate" column gives the term whose values are in the `"values"` field of the parent `coordinates` clause. This term MUST NOT be repeated in the `terms` field. In the "Coordinate" and "Terms" columns, **P** is a pressure and **L** is a length, both in the unit of the `unit` field, and **1** is dimensionless. The `unit` of the parent `coordinates` clause MUST be `"1"` for a dimensionless coordinate and equal to the `unit` field here for a length.
+
+Computed pressures increase downwards. Computed heights are positive upwards, relative to the datum of the CRS in the `id` field.
+
+| Formula | Coordinate | Terms | Computed coordinates |
+| - | --- | --- | - |
+| `atmosphere_ln_pressure_coordinate` | `lev` (1): negative natural logarithm of pressure over reference pressure | `p0` (P): reference pressure | Pressure:<br>`p0 * exp(-lev)` |
+| `atmosphere_sigma_coordinate` | `sigma` (1): fraction of the pressure range from model top to surface | `ps` (P): surface pressure<br>`ptop` (P): pressure at the top of the model | Pressure:<br>`ptop + sigma * (ps - ptop)` |
+| `atmosphere_hybrid_sigma_pressure_coordinate`<br>[Note 1](#note-1-atmosphere_hybrid_sigma_pressure_coordinate) | None, values are not used | Either:<br>`a`* (1): coefficient of the reference pressure<br>`b`* (1): coefficient of the surface pressure<br>`p0` (P): reference pressure<br>`ps` (P): surface pressure<br><br>or:<br>`ap`* (P): pressure component<br>`b`* (1): coefficient of the surface pressure<br>`ps` (P): surface pressure | Pressure:<br>`a * p0 + b * ps`<br><br>or:<br>`ap + b * ps` |
+| `atmosphere_hybrid_sigma_ln_pressure_coordinate` | `eta` (1): hybrid level, in the range 0 to 1 | `b`* (1): exponent of the surface pressure ratio<br>`p0` (P): reference pressure<br>`ps` (P): surface pressure | Pressure:<br>`p0 * eta * (ps / p0)^b` |
+| `atmosphere_hybrid_height_coordinate` | `a` (L): height component | `b`* (1): coefficient of the surface height<br>`orog` (L): height of the surface above the datum | Height:<br>`a + b * orog` |
+| `atmosphere_sleve_coordinate`<br>[Note 2](#note-2-atmosphere_sleve_coordinate) | `a` (1): fraction of the height of the top of the model | `b1`* (1): coefficient of the large-scale topography<br>`b2`* (1): coefficient of the small-scale topography<br>`ztop` (L): height of the top of the model above the datum<br>`zsurf1` (L): large-scale component of the topography<br>`zsurf2` (L): small-scale component of the topography | Height:<br>`a * ztop + b1 * zsurf1 + b2 * zsurf2` |
+| `ocean_sigma_coordinate` | `sigma` (1): 0 at the sea surface, -1 at the sea floor | `eta` (L): height of the sea surface above the datum<br>`depth` (L): distance from the datum to the sea floor, positive | Height:<br>`eta + sigma * (depth + eta)` |
+| `ocean_s_coordinate` | `s` (1): 0 at the sea surface, -1 at the sea floor | `eta` (L): height of the sea surface above the datum<br>`depth` (L): distance from the datum to the sea floor, positive<br>`depth_c` (L): critical depth controlling the stretching<br>`a` (1): stretching constant<br>`b` (1): stretching constant | Height:<br>`eta * (1 + s) + depth_c * s + (depth - depth_c) * C`<br><br>with `C = (1 - b) * sinh(a * s) / sinh(a) + b * (tanh(a * (s + 0.5)) / (2 * tanh(0.5 * a)) - 0.5)` |
+| `ocean_s_coordinate_g1` | `s` (1): 0 at the sea surface, -1 at the sea floor | `C`* (1): stretching function, 0 at the sea surface, -1 at the sea floor<br>`eta` (L): height of the sea surface above the datum<br>`depth` (L): distance from the datum to the sea floor, positive<br>`depth_c` (L): critical depth controlling the stretching, positive | Height:<br>`S + eta * (1 + S / depth)`<br><br>with `S = depth_c * s + (depth - depth_c) * C` |
+| `ocean_s_coordinate_g2` | `s` (1): 0 at the sea surface, -1 at the sea floor | `C`* (1): stretching function, 0 at the sea surface, -1 at the sea floor<br>`eta` (L): height of the sea surface above the datum<br>`depth` (L): distance from the datum to the sea floor, positive<br>`depth_c` (L): critical depth controlling the stretching, positive | Height:<br>`eta + (eta + depth) * S`<br><br>with `S = (depth_c * s + depth * C) / (depth_c + depth)` |
+| `ocean_sigma_z_coordinate`<br>[Note 3](#note-3-ocean_sigma_z_coordinate) | `zc` (L): nominal height relative to the datum | `nsigma` (1): number of sigma layers, an integer<br>`depth_c` (L): depth of the transition from sigma to z layers, positive<br>`eta` (L): height of the sea surface above the datum<br>`depth` (L): distance from the datum to the sea floor, positive | Height, sigma layers:<br>`eta + (zc / depth_c) * (min(depth_c, depth) + eta)`<br><br>other layers:<br>`zc` |
+
+##### Note 1: atmosphere_hybrid_sigma_pressure_coordinate
+The terms that are present determine which of the two forms of the formula applies.
+
+The parametric coordinate values are not a term of the formula. They are not used in the calculation and they are immaterial. Writers MUST specify them as `"values": {"regular": [0, 1]}` with `"unit": "1"` and, if there are parametric boundaries, `"boundaries": {"regular": [-0.5, 0.5]}`. Readers MUST NOT interpret these values. The `direction` field is not immaterial: it is `"down"` if the first level is the one closest to the top of the atmosphere, `"up"` if it is the one closest to the surface.
+
+```json
+{
+  "direction": "down",
+  "unit": "1",
+  "values": { "regular": [0, 1] },
+  "boundaries": { "regular": [-0.5, 0.5] },
+  "parametric": {
+    "formula": "atmosphere_hybrid_sigma_pressure_coordinate",
+    "unit": "Pa",
+    "terms": {
+      "ap": { "external": { "ref": { "node": "../ap" } } },
+      "b": { "external": { "ref": { "node": "../b" } } },
+      "ps": { "external": { "ref": { "node": "../ps" } } }
+    },
+    "boundaries": {
+      "ap": { "external": { "ref": { "node": "../ap_bnds" } } },
+      "b": { "external": { "ref": { "node": "../b_bnds" } } }
+    }
+  }
+}
+```
+
+##### Note 2: atmosphere_sleve_coordinate
+The CF Metadata Conventions do not state clearly what the parametric coordinate values are. In this convention they are the term `a`.
+
+##### Note 3: ocean_sigma_z_coordinate
+The `nsigma` layers with the greatest coordinate values are the sigma layers. For these layers the coordinate value is `sigma * depth_c`, with the `sigma` term of the CF Metadata Conventions in the range -1 to 0. For all other layers the coordinate value is the `zlev` term of the CF Metadata Conventions, which MUST be less than `-depth_c`. The coordinate values MUST be strictly monotonic.
+
+The CF terms `sigma` and `zlev` are thus contained in the coordinate values and they MUST NOT be included in the `terms` field. The same applies to their boundary values, which are the `boundaries` of the parent `coordinates` object.
+
+##### Ocean double sigma coordinate
+The `ocean_double_sigma_coordinate` formula of the CF Metadata Conventions is not supported because its description in Appendix D is incorrect: the formula lacks the negation that is needed to compute the stated height, and the term `a` is a dimensionless slope parameter rather than a length. This is reported in CF issue [#704](https://github.com/cf-convention/cf-conventions/issues/704). The formula can be supported once the description is corrected.
 
 ## Examples
 The below examples focus on the specification of the `cs` attribute for various types of files - other parts of the Zarr array specification, including general attributes, are omitted for brevity. More examples can be found in the "examples" directory.

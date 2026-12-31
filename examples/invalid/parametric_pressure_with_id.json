@@ -1,0 +1,177 @@
+{
+  "zarr_format": 3,
+  "node_type": "array",
+  "shape": [
+    365,
+    32,
+    180,
+    288
+  ],
+  "dimension_names": [
+    "time",
+    "lev",
+    "lat",
+    "lon"
+  ],
+  "attributes": {
+    "zarr_conventions": [
+      {
+        "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_conventions_cs/refs/heads/main/schema.json",
+        "name": "cs"
+      },
+      {
+        "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_ref/refs/tags/v2.0.0/schema.json",
+        "name": "ref"
+      }
+    ],
+    "cs": {
+      "crs": [
+        {
+          "type": "planar",
+          "description": "WGS84",
+          "axes": {
+            "lon": {
+              "abbreviation": "X",
+              "coordinates": [
+                {
+                  "direction": "east",
+                  "unit": "degree",
+                  "values": {
+                    "regular": [
+                      0.625,
+                      1.25
+                    ]
+                  },
+                  "boundaries": {
+                    "regular": [
+                      -0.625,
+                      0.625
+                    ]
+                  }
+                }
+              ]
+            },
+            "lat": {
+              "abbreviation": "Y",
+              "coordinates": [
+                {
+                  "direction": "north",
+                  "unit": "degree",
+                  "values": {
+                    "regular": [
+                      -89.5,
+                      1
+                    ]
+                  },
+                  "boundaries": {
+                    "regular": [
+                      -0.5,
+                      0.5
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "vertical",
+          "description": "Hybrid sigma-pressure levels",
+          "axes": {
+            "lev": {
+              "abbreviation": "Z",
+              "coordinates": [
+                {
+                  "direction": "down",
+                  "unit": "1",
+                  "values": {
+                    "regular": [
+                      0,
+                      1
+                    ]
+                  },
+                  "boundaries": {
+                    "regular": [
+                      -0.5,
+                      0.5
+                    ]
+                  },
+                  "parametric": {
+                    "formula": "atmosphere_hybrid_sigma_pressure_coordinate",
+                    "unit": "Pa",
+                    "terms": {
+                      "ap": {
+                        "external": {
+                          "ref": {
+                            "node": "../ap"
+                          }
+                        }
+                      },
+                      "b": {
+                        "external": {
+                          "ref": {
+                            "node": "../b"
+                          }
+                        }
+                      },
+                      "ps": {
+                        "external": {
+                          "ref": {
+                            "node": "../ps"
+                          }
+                        }
+                      }
+                    },
+                    "boundaries": {
+                      "ap": {
+                        "external": {
+                          "ref": {
+                            "node": "../ap_bnds"
+                          }
+                        }
+                      },
+                      "b": {
+                        "external": {
+                          "ref": {
+                            "node": "../b_bnds"
+                          }
+                        }
+                      }
+                    },
+                    "id": {
+                      "proj:wkt2": "VERTCRS[\"Height above unspecified geoid\",VDATUM[\"Unspecified geoid\"],CS[vertical,1],AXIS[\"gravity-related height (H)\",up,LENGTHUNIT[\"metre\",1]]]"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "temporal",
+          "axes": {
+            "time": {
+              "abbreviation": "T",
+              "coordinates": [
+                {
+                  "direction": "future",
+                  "time": {
+                    "unit": "day",
+                    "epoch": "1850-01-01",
+                    "calendar": "noleap"
+                  },
+                  "values": {
+                    "regular": [
+                      0.5,
+                      1
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}
